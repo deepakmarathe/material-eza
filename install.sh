@@ -110,18 +110,34 @@ fi
 # --------------------------------------------------------------------- 3. theme
 say "Installing Material icon theme -> $CONFIG_DIR/theme.yml"
 mkdir -p "$CONFIG_DIR"
-[ -f "$CONFIG_DIR/theme.yml" ] && cp "$CONFIG_DIR/theme.yml" "$CONFIG_DIR/theme.yml.bak" \
-  && warn "existing theme.yml backed up to theme.yml.bak"
+
+# Locate this script's real directory, resolving symlinks (npm/npx install the bin
+# as a symlink in node_modules/.bin — dirname of the symlink is the wrong place).
+SRC="${BASH_SOURCE[0]:-$0}"
+while [ -h "$SRC" ]; do
+  DIR="$(cd -P "$(dirname "$SRC")" && pwd)"
+  SRC="$(readlink "$SRC")"
+  case "$SRC" in /*) ;; *) SRC="$DIR/$SRC" ;; esac
+done
+SCRIPT_DIR="$(cd -P "$(dirname "$SRC")" 2>/dev/null && pwd || true)"
 
 # Find theme.yml: next to this script (git checkout / npm), in brew's share dir, else download.
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || true)"
+STAGED="$(mktemp)"
 if   [ -n "$SCRIPT_DIR" ] && [ -f "$SCRIPT_DIR/theme.yml" ]; then
-  cp "$SCRIPT_DIR/theme.yml" "$CONFIG_DIR/theme.yml"
+  cp "$SCRIPT_DIR/theme.yml" "$STAGED"
 elif [ -n "$SCRIPT_DIR" ] && [ -f "$SCRIPT_DIR/../share/material-eza/theme.yml" ]; then
-  cp "$SCRIPT_DIR/../share/material-eza/theme.yml" "$CONFIG_DIR/theme.yml"
+  cp "$SCRIPT_DIR/../share/material-eza/theme.yml" "$STAGED"
 else
-  curl -fsSL -o "$CONFIG_DIR/theme.yml" "$RAW/theme.yml"
+  curl -fsSL -o "$STAGED" "$RAW/theme.yml" \
+    || { rm -f "$STAGED"; die "could not download theme.yml from $RAW"; }
 fi
+grep -q '^extensions:' "$STAGED" || { rm -f "$STAGED"; die "downloaded theme.yml looks invalid, aborting"; }
+if [ -f "$CONFIG_DIR/theme.yml" ] && ! cmp -s "$STAGED" "$CONFIG_DIR/theme.yml"; then
+  cp "$CONFIG_DIR/theme.yml" "$CONFIG_DIR/theme.yml.bak"
+  warn "existing theme.yml backed up to theme.yml.bak"
+fi
+mv "$STAGED" "$CONFIG_DIR/theme.yml"
+chmod 644 "$CONFIG_DIR/theme.yml"
 
 # macOS: eza's default config dir is ~/Library/Application Support/eza, not ~/.config.
 # Symlink it so the theme works even in shells that don't export EZA_CONFIG_DIR.
