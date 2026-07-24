@@ -1,0 +1,31 @@
+{
+  "name": "material-eza",
+  "version": "0.1.0",
+  "description": "Material Design icons for ls — installs a Nerd Font, eza, and a Material icon theme (473 mappings) with zsh aliases in one command",
+  "bin": {
+    "material-eza": "./install.sh"
+  },
+  "files": [
+    "install.sh",
+    "theme.yml"
+  ],
+  "os": [
+    "darwin",
+    "linux"
+  ],
+  "keywords": [
+    "eza",
+    "ls",
+    "icons",
+    "material-design",
+    "nerd-fonts",
+    "zsh",
+    "terminal"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/deepakmarathe/material-eza.git"
+  },
+  "author": "Deepak Marathe",
+  "license": "MIT"
+}
